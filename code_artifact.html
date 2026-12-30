@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>המקרר החכם: משימת הקבצים בפייתון</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-soft: #eef4fa;
+      --ink: #0f172a;
+      --muted: #475569;
+      --teal: #0284c7;
+      --teal-bright: #0ea5e9;
+      --indigo: #4f46e5;
+      --line: #dbe5f0;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --bad: #dc2626;
+      --bad-bg: #fef2f2;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --code-bg: #0f172a;
+      --code-ink: #f8fafc;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --shadow: 0 14px 36px rgba(2, 132, 199, 0.1), 0 3px 10px rgba(15, 23, 42, 0.05);
+      --fs-base: 16px;
+    }
+
+    body.projector-mode {
+      --fs-base: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: Arial, "Helvetica Neue", sans-serif;
+      font-size: var(--fs-base);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(14, 165, 233, 0.16), transparent 42%),
+        radial-gradient(circle at 92% 100%, rgba(79, 70, 229, 0.14), transparent 45%),
+        var(--bg);
+      line-height: 1.55;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 16px 16px 56px;
+    }
+
+    /* Top Control Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .fridge-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--teal-bright), var(--indigo));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.18em;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 0.82em;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-family: Arial, sans-serif;
+      font-size: 0.9em;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--teal-bright), var(--teal));
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.25);
+    }
+
+    .btn-indigo {
+      background: linear-gradient(135deg, #6366f1, var(--indigo));
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.24);
+    }
+
+    .btn-ghost {
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1.5px solid var(--line);
+    }
+
+    .btn-ghost.active {
+      background: #e0f2fe;
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.84em;
+    }
+
+    /* Scoreboard & Turn Banner */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: stretch;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .scoreboard {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .team-card {
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .team-card.active-turn.team-blue {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18);
+    }
+
+    .team-card.active-turn.team-indigo {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+    }
+
+    .team-card.hidden-team {
+      display: none;
+    }
+
+    .team-name {
+      font-weight: 700;
+      font-size: 1.02em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .team-meta {
+      font-size: 0.82em;
+      color: var(--muted);
+    }
+
+    .team-score {
+      font-size: 1.55em;
+      font-weight: 700;
+      color: var(--teal);
+      min-width: 62px;
+      text-align: center;
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 4px 10px;
+    }
+
+    .team-indigo .team-score {
+      color: var(--indigo);
+    }
+
+    .center-status {
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 10px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-width: 210px;
+    }
+
+    .turn-badge {
+      font-size: 0.85em;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: var(--teal);
+      margin-bottom: 4px;
+    }
+
+    .turn-badge.indigo {
+      background: #e0e7ff;
+      color: var(--indigo);
+    }
+
+    /* Round Navigation Pills */
+    .rounds-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .round-pill {
+      flex: 1 1 140px;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-family: Arial, sans-serif;
+      font-size: 0.84em;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .round-pill.active {
+      background: linear-gradient(135deg, var(--teal), var(--indigo));
+      color: #fff;
+      border-color: transparent;
+    }
+
+    .round-pill.done {
+      border-color: #6ee7b7;
+      background: var(--ok-bg);
+      color: #065f46;
+    }
+
+    .round-pill.active.done {
+      background: linear-gradient(135deg, var(--teal), var(--indigo));
+      color: #fff;
+    }
+
+    /* Main Stage Card */
+    .stage {
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stage::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: linear-gradient(90deg, var(--teal-bright), var(--indigo));
+    }
+
+    .stage-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stage-title {
+      margin: 0;
+      font-size: 1.35em;
+      font-weight: 700;
+    }
+
+    .stage-sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.94em;
+    }
+
+    .code-block {
+      direction: ltr;
+      text-align: left;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.92em;
+      line-height: 1.65;
+      overflow-x: auto;
+      margin: 12px 0;
+      border: 1.5px solid #1e293b;
+    }
+
+    /* Round 1: Matching */
+    .match-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .match-item {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface-soft);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    @media (min-width: 680px) {
+      .match-item {
+        grid-template-columns: 1.3fr 1fr;
+      }
+    }
+
+    .analogy-text {
+      font-weight: 700;
+    }
+
+    .select-control {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--line);
+      background: #fff;
+      font-family: Arial, sans-serif;
+      font-size: 0.94em;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* Options Grid */
+    .options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+      margin: 12px 0;
+    }
+
+    @media (min-width: 640px) {
+      .options.two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .option-btn {
+      text-align: right;
+      background: var(--surface-soft);
+      border: 1.5px solid var(--line);
+      border-radius: 13px;
+      padding: 12px 14px;
+      font-family: Arial, sans-serif;
+      font-size: 0.95em;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .option-btn:hover {
+      border-color: var(--teal);
+      background: #e0f2fe;
+    }
+
+    .option-btn.selected {
+      border-color: var(--indigo);
+      background: #e0e7ff;
+      color: var(--indigo);
+    }
+
+    .option-btn.correct {
+      border-color: var(--ok);
+      background: var(--ok-bg);
+      color: #065f46;
+    }
+
+    .option-btn.wrong {
+      border-color: var(--bad);
+      background: var(--bad-bg);
+      color: #991b1b;
+    }
+
+    /* Round 3: Bug cards */
+    .bug-card {
+      background: var(--surface-soft);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .bug-title {
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--indigo);
+    }
+
+    /* Round 5: Live File Sandbox */
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 780px) {
+      .sandbox-grid {
+        grid-template-columns: 1.1fr 0.9fr;
+      }
+    }
+
+    .sandbox-panel {
+      background: var(--surface-soft);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    .sandbox-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .file-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .file-tab {
+      padding: 5px 11px;
+      border-radius: 9px;
+      border: 1.5px solid var(--line);
+      background: #fff;
+      font-family: Consolas, monospace;
+      font-size: 0.86em;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .file-tab.active {
+      background: var(--teal);
+      color: #fff;
+      border-color: var(--teal);
+    }
+
+    .file-viewer {
+      background: #fff;
+      border: 1.5px dashed var(--teal);
+      border-radius: 12px;
+      padding: 10px 12px;
+      min-height: 125px;
+      font-family: Consolas, monospace;
+      font-size: 0.9em;
+      white-space: pre-wrap;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .console-viewer {
+      background: var(--code-bg);
+      color: #a7f3d0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      min-height: 125px;
+      font-family: Consolas, monospace;
+      font-size: 0.88em;
+      white-space: pre-wrap;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .mission-box {
+      background: #fff;
+      border: 1.5px solid var(--indigo);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.92em;
+    }
+
+    /* Feedback & Teacher Drawer */
+    .feedback {
+      margin-top: 14px;
+      padding: 12px 15px;
+      border-radius: 13px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .feedback.show {
+      display: block;
+    }
+
+    .feedback.ok {
+      background: var(--ok-bg);
+      border: 1.5px solid #6ee7b7;
+      color: #065f46;
+    }
+
+    .feedback.bad {
+      background: var(--bad-bg);
+      border: 1.5px solid #fca5a5;
+      color: #991b1b;
+    }
+
+    .teacher-drawer {
+      margin-top: 14px;
+      background: var(--warn-bg);
+      border: 1.5px solid #f59e0b;
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      color: #78350f;
+      display: none;
+    }
+
+    .teacher-drawer.open {
+      display: block;
+    }
+
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1.5px solid var(--line);
+    }
+
+    /* Podium */
+    .podium {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .podium-card {
+      background: var(--surface-soft);
+      border: 2px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      text-align: center;
+    }
+
+    .podium-card.winner {
+      border-color: var(--teal);
+      background: linear-gradient(180deg, #e0f2fe 0%, #ffffff 100%);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92em;
+      z-index: 1000;
+      transition: transform 0.25s ease;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="fridge-icon" aria-hidden="true">🧊</div>
+        <div>
+          <h1>המקרר החכם: משימת הקבצים בפייתון</h1>
+          <p>משחק כיתתי אינטראקטיבי • 6 סבבים • אוראל</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="btn-mode-toggle" class="btn btn-ghost btn-sm" type="button">👥 2 קבוצות</button>
+        <button id="btn-projector" class="btn btn-ghost btn-sm" type="button">🖥️ מצב מדריכה / הקרנה</button>
+        <button id="btn-sound" class="btn btn-ghost btn-sm active" type="button">🔊 צלילים: פעיל</button>
+        <button id="btn-reset-scores" class="btn btn-ghost btn-sm" type="button">↺ איפוס ניקוד</button>
+      </div>
+    </header>
+
+    <!-- Scoreboard -->
+    <section class="scoreboard" aria-label="לוח ניקוד">
+      <div id="card-blue" class="team-card team-blue active-turn">
+        <div>
+          <div class="team-name">❄️ כחול קרח</div>
+          <div class="team-meta" id="streak-blue">רצף: 0</div>
+        </div>
+        <div class="team-score" id="score-blue">0</div>
+      </div>
+
+      <div class="center-status">
+        <div id="turn-badge" class="turn-badge">תור: כחול קרח</div>
+        <div id="round-progress-text" style="font-size:0.86em; color:var(--muted); font-weight:700;">סבב 1 מתוך 6</div>
+      </div>
+
+      <div id="card-indigo" class="team-card team-indigo">
+        <div>
+          <div class="team-name">⚡ אינדיגו</div>
+          <div class="team-meta" id="streak-indigo">רצף: 0</div>
+        </div>
+        <div class="team-score" id="score-indigo">0</div>
+      </div>
+    </section>
+
+    <!-- Rounds Navigation -->
+    <nav class="rounds-bar" id="rounds-bar" aria-label="בחירת סבב">
+      <button class="round-pill active" data-round="0" type="button">1. משל המקרר</button>
+      <button class="round-pill" data-round="1" type="button">2. מצבי פתיחה</button>
+      <button class="round-pill" data-round="2" type="button">3. צייד הבאגים</button>
+      <button class="round-pill" data-round="3" type="button">4. מה חוזר?</button>
+      <button class="round-pill" data-round="4" type="button">5. סימולטור חי</button>
+      <button class="round-pill" data-round="5" type="button">6. אתגר הבונוס</button>
+    </nav>
+
+    <!-- Main Game Stage -->
+    <main class="stage" id="stage"></main>
+
+    <!-- Teacher Hint Drawer (always available in projector/instructor mode or via button) -->
+    <section id="teacher-drawer" class="teacher-drawer" aria-label="מגירת רמזים למדריכה">
+      <strong>👩‍🏫 מגירת מדריכה — נקודות דגש והסבר מהיר:</strong>
+      <div id="teacher-hint-content" style="margin-top:6px;"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const state = {
+        round: 0,
+        twoTeams: true,
+        activeTeam: "blue", // "blue" | "indigo"
+        projector: false,
+        sound: true,
+        scores: { blue: 0, indigo: 0 },
+        streaks: { blue: 0, indigo: 0 },
+        completed: [false, false, false, false, false, false],
+        // Round 5 sandbox state
+        activeFile: "cities.txt",
+        files: {
+          "cities.txt": "Tel Aviv\nHaifa\n",
+          "words.txt": "python\nfile\nloop\nlist\ncode\n",
+          "students.txt": ""
+        },
+        consoleLog: ">>> Ready. Run a command to inspect files.\n",
+        sandboxChecks: { wroteCity: false, readClean: false, wroteStudent: false },
+        // Selection caches
+        r1: { a0: "", a1: "", a2: "" },
+        r2: { q0: "", q1: "", q2: "" },
+        r3: { b0: "", b1: "", b2: "", b3: "" },
+        r4: { m0: "", m1: "", m2: "", m3: "" },
+        r6: { q0: "", q1: "", q2: "" }
+      };
+
+      const TEACHER_NOTES = [
+        "השוו את open() לפתיחת דלת המקרר, close() לסגירה ידנית, ו-with open() לדלת שנסגרת אוטומטית גם אם יש שגיאה באמצע.",
+        "הדגישו את ההבדל הקריטי: 'r' נכשל אם הקובץ חסר (FileNotFoundError), ואילו 'w' יוצר קובץ חדש או מוחק תוכן קיים.",
+        "תזכירו לתלמידים: f.write() לא מוסיף \\n לבד, ו-print(line) מוסיף \\n נוסף מעבר ל-\\n שכבר קיים בקובץ.",
+        "עשו סדר ברבים/יחיד: readline() = שורה אחת; readlines() = רשימה של שורות; read(3) = 3 תווים.",
+        "תנו לקבוצה להריץ write('Eilat') ואז read() או read+strip() כדי לראות בעיניים איך שורות מצטברות ואיך מנקים רווחים.",
+        "חברו חזרה לתרגילי הכיתה: בדיקת חלוקה ב-3 (num % 3 == 0), ספירת שורות ב-words.txt, ופורמט students.txt בלי פסיקים."
+      ];
+
+      // Gentle Web Audio chimes
+      let audioCtx = null;
+      function playTone(type) {
+        if (!state.sound) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === "ok") {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.09);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.start(now);
+            osc.stop(now + 0.3);
+          } else if (type === "bad") {
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(240, now);
+            osc.frequency.linearRampToValueAtTime(175, now + 0.22);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+            osc.start(now);
+            osc.stop(now + 0.28);
+          } else {
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(440, now);
+            gain.gain.setValueAtTime(0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+            osc.start(now);
+            osc.stop(now + 0.14);
+          }
+        } catch (e) {
+          // Ignore audio restrictions
+        }
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+      }
+
+      function awardPoints(isCorrect, basePoints = 20) {
+        const team = state.twoTeams ? state.activeTeam : "blue";
+        if (isCorrect) {
+          state.streaks[team] += 1;
+          const bonus = state.streaks[team] >= 2 ? 5 * (state.streaks[team] - 1) : 0;
+          const gained = basePoints + Math.min(bonus, 15);
+          state.scores[team] += gained;
+          playTone("ok");
+          return gained;
+        } else {
+          state.streaks[team] = 0;
+          playTone("bad");
+          return 0;
+        }
+      }
+
+      function advanceTurn() {
+        if (state.twoTeams) {
+          state.activeTeam = state.activeTeam === "blue" ? "indigo" : "blue";
+        }
+      }
+
+      function updateHUD() {
+        document.getElementById("score-blue").textContent = state.scores.blue;
+        document.getElementById("score-indigo").textContent = state.scores.indigo;
+        document.getElementById("streak-blue").textContent = `רצף: ${state.streaks.blue}`;
+        document.getElementById("streak-indigo").textContent = `רצף: ${state.streaks.indigo}`;
+
+        const cardIndigo = document.getElementById("card-indigo");
+        cardIndigo.classList.toggle("hidden-team", !state.twoTeams);
+
+        const cardBlue = document.getElementById("card-blue");
+        cardBlue.classList.toggle("active-turn", !state.twoTeams || state.activeTeam === "blue");
+        cardIndigo.classList.toggle("active-turn", state.twoTeams && state.activeTeam === "indigo");
+
+        const badge = document.getElementById("turn-badge");
+        if (!state.twoTeams) {
+          badge.textContent = "מצב סולו / כיתה";
+          badge.className = "turn-badge";
+        } else if (state.activeTeam === "blue") {
+          badge.textContent = "תור: ❄️ כחול קרח";
+          badge.className = "turn-badge";
+        } else {
+          badge.textContent = "תור: ⚡ אינדיגו";
+          badge.className = "turn-badge indigo";
+        }
+
+        document.getElementById("round-progress-text").textContent =
+          state.round < 6 ? `סבב ${state.round + 1} מתוך 6` : "פודיום סיום";
+
+        document.querySelectorAll(".round-pill").forEach((pill) => {
+          const r = Number(pill.dataset.round);
+          pill.classList.toggle("active", r === state.round);
+          pill.classList.toggle("done", Boolean(state.completed[r]));
+        });
+
+        const noteIdx = Math.min(state.round, TEACHER_NOTES.length - 1);
+        document.getElementById("teacher-hint-content").textContent = TEACHER_NOTES[noteIdx];
+      }
+
+      function renderRound() {
+        updateHUD();
+        const stage = document.getElementById("stage");
+
+        if (state.round === 0) {
+          stage.innerHTML = `
+            <div class="stage-head">
+              <div>
+                <h2 class="stage-title">סבב 1: משל המקרר 🧊</h2>
+                <p class="stage-sub">התאימו כל דימוי מהחיים האמיתיים לפעולת הקובץ המתאימה בפייתון.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btn-toggle-note" type="button">👩‍🏫 רמז מדריכה</button>
+            </div>
+            <div class="match-grid">
+              <div class="match-item">
+                <div class="analogy-text">1. לפתוח את דלת המקרר כדי להוציא חלב</div>
+                <select class="select-control" id="r1-a0">
+                  <option value="">-- בחרו פקודה --</option>
+                  <option value="open">open("file.txt", "r")</option>
+                  <option value="close">f.close()</option>
+                  <option value="with">with open(...) as f:</option>
+                </select>
+              </div>
+              <div class="match-item">
+                <div class="analogy-text">2. לשכוח לסגור את הדלת ידנית (אבל פייתון סוגרת אותה אוטומטית ביציאה מההזחה)</div>
+                <select class="select-control" id="r1-a1">
+                  <option value="">-- בחרו פקודה --</option>
+                  <option value="open">open("file.txt", "r")</option>
+                  <option value="close">f.close()</option>
+                  <option value="with">with open(...) as f:</option>
+                </select>
+              </div>
+              <div class="match-item">
+                <div class="analogy-text">3. לסגור את הקובץ ידנית כשסיימנו לעבוד איתו</div>
+                <select class="select-control" id="r1-a2">
+                  <option value="">-- בחרו פקודה --</option>
+                  <option value="open">open("file.txt", "r")</option>
+                  <option value="close">f.close()</option>
+                  <option value="with">with open(...) as f:</option>
+                </select>
+              </div>
+            </div>
+            <div id="feedback" class="feedback"></div>
+            <div class="footer-actions">
+              <button class="btn btn-primary" id="btn-check-r1" type="button">בדיקת התאמות ✓</button>
+              <button class="btn btn-indigo" id="btn-next" type="button">לסבב הבא ←</button>
+            </div>
+          `;
+          ["a0", "a1", "a2"].forEach((k) => {
+            const el = document.getElementById("r1-" + k);
+            el.value = state.r1[k];
+            el.addEventListener("change", () => { state.r1[k] = el.value; });
+          });
+          document.getElementById("btn-check-r1").addEventListener("click", checkRound1);
+        }
+
+        else if (state.round === 1) {
+          stage.innerHTML = `
+            <div class="stage-head">
+              <div>
+                <h2 class="stage-title">סבב 2: מצבי פתיחה ("r" מול "w") 📂</h2>
+                <p class="stage-sub">חזו מה יקרה בכל תרחיש של פתיחת קובץ בפייתון.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btn-toggle-note" type="button">👩‍🏫 רמז מדריכה</button>
+            </div>
+            ${renderChoiceQuestion("q0", "1. הקובץ missing.txt לא קיים. מה יקרה ב-open('missing.txt', 'r')?", [
+              ["err", "שגיאה (FileNotFoundError)"],
+              ["create", "יוצר קובץ חדש ריק"]
+            ])}
+            ${renderChoiceQuestion("q1", "2. הקובץ cities.txt לא קיים. מה יקרה ב-open('cities.txt', 'w')?", [
+              ["err", "שגיאה"],
+              ["create", "יוצר קובץ חדש ריק לכתיבה"]
+            ])}
+            ${renderChoiceQuestion("q2", "3. הקובץ notes.txt כבר מכיל 10 שורות. מה יקרה ב-open('notes.txt', 'w')?", [
+              ["append", "מוסיף שורות בסוף"],
+              ["overwrite", "מוחק את התוכן הקיים ומתחיל מחדש"]
+            ])}
+            <div id="feedback" class="feedback"></div>
+            <div class="footer-actions">
+              <button class="btn btn-primary" id="btn-check-r2" type="button">בדיקת תחזיות ✓</button>
+              <button class="btn btn-indigo" id="btn-next" type="button">לסבב הבא ←</button>
+            </div>
+          `;
+          bindChoiceGroup("r2", ["q0", "q1", "q2"]);
+          document.getElementById("btn-check-r2").addEventListener("click", checkRound2);
+        }
+
+        else if (state.round === 2) {
+          stage.innerHTML = `
+            <div class="stage-head">
+              <div>
+                <h2 class="stage-title">סבב 3: צייד הבאגים 🐛</h2>
+                <p class="stage-sub">זהו מה הבעיה המרכזית בכל קטע קוד של עבודה עם קבצים.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btn-toggle-note" type="button">👩‍🏫 רמז מדריכה</button>
+            </div>
+            ${renderBugCard("b0", "באג #1 — סגירה חסרה", `f = open("cities.txt", "w")\nf.write("Jerusalem")`, [
+              ["close", "אין סגירה / with — הקובץ עלול להישאר פתוח ולא להישמר"],
+              ["mode", "אי אפשר לכתוב עם 'w'"]
+            ])}
+            ${renderBugCard("b1", "באג #2 — דריסת נתונים", `with open("students.txt", "w") as f:\n    f.write("Dana\\n")`, [
+              ["overwrite", "מצב 'w' מוחק את התלמידים הקודמים בקובץ"],
+              ["read", "חסר f.read()"]
+            ])}
+            ${renderBugCard("b2", "באג #3 — שורות ריקות כפולות", `with open("words.txt", "r") as f:\n    for line in f:\n        print(line)  # מדפיס רווח כפול`, [
+              ["strip", "ה-\\n שבקובץ + האנטר של print יוצרים שורה ריקה; יש להשתמש ב-strip()"],
+              ["syntax", "לולאת for לא עובדת על קבצים"]
+            ])}
+            ${renderBugCard("b3", "באג #4 — נתיב / קידוד", `with open("C:\\\\missing_folder\\\\words.txt", "r") as f:\n    data = f.read()`, [
+              ["path", "נתיב/תיקייה לא קיימים או שגיאת קידוד/נראות"],
+              ["close", "שכחו close() בתוך with"]
+            ])}
+            <div id="feedback" class="feedback"></div>
+            <div class="footer-actions">
+              <button class="btn btn-primary" id="btn-check-r3" type="button">בדיקת באגים ✓</button>
+              <button class="btn btn-indigo" id="btn-next" type="button">לסבב הבא ←</button>
+            </div>
+          `;
+          bindChoiceGroup("r3", ["b0", "b1", "b2", "b3"]);
+          document.getElementById("btn-check-r3").addEventListener("click", checkRound3);
+        }
+
+        else if (state.round === 3) {
+          stage.innerHTML = `
+            <div class="stage-head">
+              <div>
+                <h2 class="stage-title">סבב 4: מה חוזר? 📦</h2>
+                <p class="stage-sub">התאימו כל פקודת קריאה לסוג ולדוגמת הפלט שלה.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btn-toggle-note" type="button">👩‍🏫 רמז מדריכה</button>
+            </div>
+            <div class="match-grid">
+              <div class="match-item">
+                <div class="analogy-text"><code>f.read()</code></div>
+                <select class="select-control" id="r4-m0">
+                  <option value="">-- בחרו פלט --</option>
+                  <option value="str_all">מחרוזת אחת עם כל תוכן הקובץ</option>
+                  <option value="str_3">מחרוזת של 3 התווים הראשונים בלבד</option>
+                  <option value="str_line">מחרוזת של שורה אחת בלבד</option>
+                  <option value="list_lines">רשימה (list) של כל השורות בקובץ</option>
+                </select>
+              </div>
+              <div class="match-item">
+                <div class="analogy-text"><code>f.read(3)</code></div>
+                <select class="select-control" id="r4-m1">
+                  <option value="">-- בחרו פלט --</option>
+                  <option value="str_all">מחרוזת אחת עם כל תוכן הקובץ</option>
+                  <option value="str_3">מחרוזת של 3 התווים הראשונים בלבד</option>
+                  <option value="str_line">מחרוזת של שורה אחת בלבד</option>
+                  <option value="list_lines">רשימה (list) של כל השורות בקובץ</option>
+                </select>
+              </div>
+              <div class="match-item">
+                <div class="analogy-text"><code>f.readline()</code></div>
+                <select class="select-control" id="r4-m2">
+                  <option value="">-- בחרו פלט --</option>
+                  <option value="str_all">מחרוזת אחת עם כל תוכן הקובץ</option>
+                  <option value="str_3">מחרוזת של 3 התווים הראשונים בלבד</option>
+                  <option value="str_line">מחרוזת של שורה אחת בלבד</option>
+                  <option value="list_lines">רשימה (list) של כל השורות בקובץ</option>
+                </select>
+              </div>
+              <div class="match-item">
+                <div class="analogy-text"><code>f.readlines()</code></div>
+                <select class="select-control" id="r4-m3">
+                  <option value="">-- בחרו פלט --</option>
+                  <option value="str_all">מחרוזת אחת עם כל תוכן הקובץ</option>
+                  <option value="str_3">מחרוזת של 3 התווים הראשונים בלבד</option>
+                  <option value="str_line">מחרוזת של שורה אחת בלבד</option>
+                  <option value="list_lines">רשימה (list) של כל השורות בקובץ</option>
+                </select>
+              </div>
+            </div>
+            <div id="feedback" class="feedback"></div>
+            <div class="footer-actions">
+              <button class="btn btn-primary" id="btn-check-r4" type="button">בדיקת התאמות ✓</button>
+              <button class="btn btn-indigo" id="btn-next" type="button">לסבב הבא ←</button>
+            </div>
+          `;
+          ["m0", "m1", "m2", "m3"].forEach((k) => {
+            const el = document.getElementById("r4-" + k);
+            el.value = state.r4[k];
+            el.addEventListener("change", () => { state.r4[k] = el.value; });
+          });
+          document.getElementById("btn-check-r4").addEventListener("click", checkRound4);
+        }
+
+        else if (state.round === 4) {
+          stage.innerHTML = `
+            <div class="stage-head">
+              <div>
+                <h2 class="stage-title">סבב 5: סימולטור קבצים חי 🧪</h2>
+                <p class="stage-sub">הריצו פקודות מדומות על <code>cities.txt</code>, <code>words.txt</code> ו-<code>students.txt</code> והשלימו את 3 המשימות.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btn-toggle-note" type="button">👩‍🏫 רמז מדריכה</button>
+            </div>
+
+            <div class="sandbox-grid">
+              <div class="sandbox-panel">
+                <div class="file-tabs">
+                  ${["cities.txt", "words.txt", "students.txt"].map((fn) =>
+                    `<button type="button" class="file-tab ${state.activeFile === fn ? "active" : ""}" data-file="${fn}">${fn}</button>`
+                  ).join("")}
+                </div>
+                <div class="sandbox-controls">
+                  <input id="sandbox-input" class="select-control" style="flex:1; min-width:160px;" placeholder="למשל: Eilat או Noa Cohen Python">
+                  <button class="btn btn-primary btn-sm" id="btn-sim-write" type="button">f.write(text + "\\n")</button>
+                  <button class="btn btn-ghost btn-sm" id="btn-sim-read" type="button">f.read()</button>
+                  <button class="btn btn-ghost btn-sm" id="btn-sim-strip" type="button">strip() lines</button>
+                  <button class="btn btn-ghost btn-sm" id="btn-sim-student" type="button">שמור פורמט students.txt</button>
+                </div>
+                <div class="file-viewer" id="file-viewer"></div>
+              </div>
+
+              <div class="sandbox-panel">
+                <div style="font-weight:700; margin-bottom:6px;">פלט קונסולה (Console)</div>
+                <div class="console-viewer" id="console-viewer"></div>
+                <div class="mission-box" id="mission-box"></div>
+              </div>
+            </div>
+
+            <div id="feedback" class="feedback"></div>
+            <div class="footer-actions">
+              <button class="btn btn-primary" id="btn-check-r5" type="button">אמת השלמת סימולטור ✓</button>
+              <button class="btn btn-indigo" id="btn-next" type="button">לסבב הבא ←</button>
+            </div>
+          `;
+          bindSandbox();
+        }
+
+        else if (state.round === 5) {
+          stage.innerHTML = `
+            <div class="stage-head">
+              <div>
+                <h2 class="stage-title">סבב 6: אתגר הבונוס (שובר שוויון) 🏆</h2>
+                <p class="stage-sub">שאלות מהירות המחוברות ישירות לתרגילי השיעור.</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" id="btn-toggle-note" type="button">👩‍🏫 רמז מדריכה</button>
+            </div>
+            ${renderChoiceQuestion("q0", "1. כמה מספרים ברשימה [3, 7, 9, 12, 14, 15, 20] מתחלקים ב-3 ללא שארית?", [
+              ["3", "3 מספרים"],
+              ["4", "4 מספרים"]
+            ])}
+            ${renderChoiceQuestion("q1", "2. בקובץ words.txt (python, file, loop, list, code) — כמה שורות יש ומה המילה הארוכה ביותר?", [
+              ["python5", "5 שורות, המילה הארוכה ביותר: python"],
+              ["code4", "4 שורות, המילה הארוכה ביותר: code"]
+            ])}
+            ${renderChoiceQuestion("q2", "3. איזה פורמט תואם את students.txt (ללא פסיקים בין השדות)?", [
+              ["no_comma", "First Name: Noa Last Name: Cohen Favorite Subject: Python"],
+              ["comma", "First Name: Noa, Last Name: Cohen, Favorite Subject: Python"]
+            ])}
+            <div id="feedback" class="feedback"></div>
+            <div class="footer-actions">
+              <button class="btn btn-primary" id="btn-check-r6" type="button">סיום וחישוב פודיום 🏆</button>
+              <button class="btn btn-indigo" id="btn-next" type="button">לפודיום ←</button>
+            </div>
+          `;
+          bindChoiceGroup("r6", ["q0", "q1", "q2"]);
+          document.getElementById("btn-check-r6").addEventListener("click", checkRound6);
+        }
+
+        else {
+          renderPodium();
+        }
+
+        const noteBtn = document.getElementById("btn-toggle-note");
+        if (noteBtn) {
+          noteBtn.addEventListener("click", () => {
+            document.getElementById("teacher-drawer").classList.toggle("open");
+          });
+        }
+
+        const nextBtn = document.getElementById("btn-next");
+        if (nextBtn) {
+          nextBtn.addEventListener("click", () => {
+            state.round = Math.min(6, state.round + 1);
+            playTone("click");
+            renderRound();
+          });
+        }
+      }
+
+      function renderChoiceQuestion(key, label, opts) {
+        return `
+          <div class="bug-card">
+            <div class="bug-title">${label}</div>
+            <div class="options two-col" data-key="${key}">
+              ${opts.map(([val, text]) =>
+                `<button type="button" class="option-btn" data-val="${val}">${text}</button>`
+              ).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderBugCard(key, title, code, opts) {
+        return `
+          <div class="bug-card">
+            <div class="bug-title">${title}</div>
+            <pre class="code-block">${escapeHtml(code)}</pre>
+            <div class="options" data-key="${key}">
+              ${opts.map(([val, text]) =>
+                `<button type="button" class="option-btn" data-val="${val}">${text}</button>`
+              ).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function bindChoiceGroup(stateKey, keys) {
+        keys.forEach((k) => {
+          const group = document.querySelector(`.options[data-key="${k}"]`);
+          if (!group) return;
+          const saved = state[stateKey][k];
+          group.querySelectorAll(".option-btn").forEach((btn) => {
+            if (saved && btn.dataset.val === saved) btn.classList.add("selected");
+            btn.addEventListener("click", () => {
+              group.querySelectorAll(".option-btn").forEach((b) => b.classList.remove("selected"));
+              btn.classList.add("selected");
+              state[stateKey][k] = btn.dataset.val;
+              playTone("click");
+            });
+          });
+        });
+      }
+
+      function setFeedback(ok, text) {
+        const fb = document.getElementById("feedback");
+        fb.className = "feedback show " + (ok ? "ok" : "bad");
+        fb.textContent = text;
+      }
+
+      function checkRound1() {
+        const ok = state.r1.a0 === "open" && state.r1.a1 === "with" && state.r1.a2 === "close";
+        if (ok) {
+          state.completed[0] = true;
+          const pts = awardPoints(true, 20);
+          setFeedback(true, `מעולה! כל ההתאמות נכונות (+${pts} נק׳).`);
+        } else {
+          awardPoints(false);
+          setFeedback(false, "יש התאמה שלא מדויקת. בדקו מי סוגר את הקובץ אוטומטית (with) ומי סוגר ידנית (close).");
+        }
+        advanceTurn();
+        updateHUD();
+      }
+
+      function checkRound2() {
+        const ok = state.r2.q0 === "err" && state.r2.q1 === "create" && state.r2.q2 === "overwrite";
+        if (ok) {
+          state.completed[1] = true;
+          const pts = awardPoints(true, 25);
+          setFeedback(true, `מדויק! זכרתם את ההבדל בין 'r' ל-'w' (+${pts} נק׳).`);
+        } else {
+          awardPoints(false);
+          setFeedback(false, "בדקו שוב: 'r' זורק שגיאה אם הקובץ חסר, ו-'w' יוצר או דורס.");
+        }
+        advanceTurn();
+        updateHUD();
+      }
+
+      function checkRound3() {
+        const ok =
+          state.r3.b0 === "close" &&
+          state.r3.b1 === "overwrite" &&
+          state.r3.b2 === "strip" &&
+          state.r3.b3 === "path";
+        if (ok) {
+          state.completed[2] = true;
+          const pts = awardPoints(true, 30);
+          setFeedback(true, `ציידי באגים מצטיינים! כל 4 הבאגים אותרו (+${pts} נק׳).`);
+        } else {
+          awardPoints(false);
+          setFeedback(false, "חלק מהבאגים לא סווגו נכון. שימו לב ל-strip(), ל-'w' הדורס ולנתיב הקובץ.");
+        }
+        advanceTurn();
+        updateHUD();
+      }
+
+      function checkRound4() {
+        const ok =
+          state.r4.m0 === "str_all" &&
+          state.r4.m1 === "str_3" &&
+          state.r4.m2 === "str_line" &&
+          state.r4.m3 === "list_lines";
+        if (ok) {
+          state.completed[3] = true;
+          const pts = awardPoints(true, 25);
+          setFeedback(true, `בול! ההבדל בין read, readline ו-readlines ברור (+${pts} נק׳).`);
+        } else {
+          awardPoints(false);
+          setFeedback(false, "בדקו שוב: readlines() מחזיר רשימה, ו-readline() מחזיר שורה אחת.");
+        }
+        advanceTurn();
+        updateHUD();
+      }
+
+      function bindSandbox() {
+        const refreshSandbox = () => {
+          document.getElementById("file-viewer").textContent = state.files[state.activeFile] || "(קובץ ריק)";
+          document.getElementById("console-viewer").textContent = state.consoleLog;
+          const c = state.sandboxChecks;
+          document.getElementById("mission-box").innerHTML = `
+            <strong>משימות להשלמת הסבב:</strong><br>
+            ${c.wroteCity ? "✅" : "⬜"} הוסיפו עיר ל-<code>cities.txt</code><br>
+            ${c.readClean ? "✅" : "⬜"} הריצו <code>strip() lines</code> לקריאה נקייה<br>
+            ${c.wroteStudent ? "✅" : "⬜"} שמרו שורה בפורמט <code>students.txt</code>
+          `;
+        };
+
+        document.querySelectorAll(".file-tab").forEach((tab) => {
+          tab.addEventListener("click", () => {
+            state.activeFile = tab.dataset.file;
+            renderRound();
+          });
+        });
+
+        document.getElementById("btn-sim-write").addEventListener("click", () => {
+          const val = (document.getElementById("sandbox-input").value || "Eilat").trim();
+          state.files[state.activeFile] += val + "\n";
+          state.consoleLog += `>>> wrote "${val}\\n" to ${state.activeFile}\n`;
+          if (state.activeFile === "cities.txt") state.sandboxChecks.wroteCity = true;
+          playTone("click");
+          refreshSandbox();
+        });
+
+        document.getElementById("btn-sim-read").addEventListener("click", () => {
+          state.consoleLog += `>>> f.read() on ${state.activeFile}:\n${JSON.stringify(state.files[state.activeFile])}\n`;
+          playTone("click");
+          refreshSandbox();
+        });
+
+        document.getElementById("btn-sim-strip").addEventListener("click", () => {
+          const lines = state.files[state.activeFile].split("\n").map((l) => l.trim()).filter(Boolean);
+          state.consoleLog += `>>> [line.strip() for line in f]:\n${JSON.stringify(lines)}\n`;
+          state.sandboxChecks.readClean = true;
+          playTone("click");
+          refreshSandbox();
+        });
+
+        document.getElementById("btn-sim-student").addEventListener("click", () => {
+          const raw = (document.getElementById("sandbox-input").value || "Noa Cohen Python").trim();
+          const parts = raw.split(/\s+/);
+          const first = parts[0] || "Noa";
+          const last = parts[1] || "Cohen";
+          const subj = parts.slice(2).join(" ") || "Python";
+          const line = `First Name: ${first} Last Name: ${last} Favorite Subject: ${subj}\n`;
+          state.files["students.txt"] += line;
+          state.activeFile = "students.txt";
+          state.sandboxChecks.wroteStudent = true;
+          state.consoleLog += `>>> appended student record to students.txt\n`;
+          playTone("ok");
+          renderRound();
+        });
+
+        document.getElementById("btn-check-r5").addEventListener("click", () => {
+          const c = state.sandboxChecks;
+          if (c.wroteCity && c.readClean && c.wroteStudent) {
+            state.completed[4] = true;
+            const pts = awardPoints(true, 30);
+            setFeedback(true, `עבודה מעולה בסימולטור! כל 3 המשימות הושלמו (+${pts} נק׳).`);
+          } else {
+            awardPoints(false);
+            setFeedback(false, "השלימו קודם את כל 3 המשימות בתיבת המשימות שבצד.");
+          }
+          advanceTurn();
+          updateHUD();
+        });
+
+        refreshSandbox();
+      }
+
+      function checkRound6() {
+        const ok = state.r6.q0 === "4" && state.r6.q1 === "python5" && state.r6.q2 === "no_comma";
+        if (ok) {
+          state.completed[5] = true;
+          const pts = awardPoints(true, 35);
+          setFeedback(true, `אלופי הבונוס! (+${pts} נק׳). עוברים לפודיום...`);
+        } else {
+          awardPoints(false);
+          setFeedback(false, "בדקו שוב את תשובות הבונוס — אפשר גם לעבור לפודיום בלחיצה על 'לפודיום'.");
+        }
+        advanceTurn();
+        updateHUD();
+        if (ok) setTimeout(() => { state.round = 6; renderRound(); }, 800);
+      }
+
+      function renderPodium() {
+        const stage = document.getElementById("stage");
+        const doneCount = state.completed.filter(Boolean).length;
+        const blueWin = state.scores.blue >= state.scores.indigo;
+
+        stage.innerHTML = `
+          <div class="stage-head">
+            <div>
+              <h2 class="stage-title">🏆 פודיום סיום — המקרר החכם</h2>
+              <p class="stage-sub">הושלמו ${doneCount} מתוך 6 סבבים. אפשר להעתיק סיכום מוכן ל-Word.</p>
+            </div>
+          </div>
+
+          <div class="podium">
+            <div class="podium-card ${state.twoTeams && blueWin ? "winner" : ""}">
+              <div style="font-size:1.3em; font-weight:700;">❄️ כחול קרח</div>
+              <div style="font-size:2.2em; font-weight:700; color:var(--teal); margin:8px 0;">${state.scores.blue} נק׳</div>
+              <div style="color:var(--muted);">רצף מקסימלי/נוכחי: ${state.streaks.blue}</div>
+            </div>
+            ${state.twoTeams ? `
+              <div class="podium-card ${!blueWin ? "winner" : ""}">
+                <div style="font-size:1.3em; font-weight:700;">⚡ אינדיגו</div>
+                <div style="font-size:2.2em; font-weight:700; color:var(--indigo); margin:8px 0;">${state.scores.indigo} נק׳</div>
+                <div style="color:var(--muted);">רצף נוכחי: ${state.streaks.indigo}</div>
+              </div>
+            ` : ""}
+          </div>
+
+          <div class="bug-card">
+            <div class="bug-title">📌 נקודות סיכום לכיתה:</div>
+            <ul style="margin:0; padding-right:18px;">
+              <li><code>with open(path, mode) as f:</code> — פתיחה בטוחה שסוגרת את הקובץ אוטומטית.</li>
+              <li><code>"r"</code> לקריאה (שגיאה אם חסר) לעומת <code>"w"</code> לכתיבה (יוצר או דורס).</li>
+              <li><code>read()</code>, <code>read(3)</code>, <code>readline()</code>, <code>readlines()</code> — הבדל בין מחרוזת לרשימה.</li>
+              <li><code>strip()</code> מנקה <code>\\n</code> ורווחים מיותרים בסוף שורה.</li>
+            </ul>
+          </div>
+
+          <div class="footer-actions">
+            <button class="btn btn-primary" id="btn-copy-word" type="button">📋 העתק סיכום ל-Word</button>
+            <button class="btn btn-ghost" id="btn-play-again" type="button">🔄 משחק חדש</button>
+          </div>
+        `;
+
+        document.getElementById("btn-copy-word").addEventListener("click", copySummaryForWord);
+        document.getElementById("btn-play-again").addEventListener("click", resetGame);
+      }
+
+      function copySummaryForWord() {
+        const plain = [
+          "סיכום משחק: המקרר החכם – משימת הקבצים בפייתון",
+          state.twoTeams
+            ? `ניקוד: כחול קרח ${state.scores.blue} | אינדיגו ${state.scores.indigo}`
+            : `ניקוד כיתתי: ${state.scores.blue}`,
+          `סבבים שהושלמו: ${state.completed.filter(Boolean).length}/6`,
+          "- with open(path, mode) as f: סוגר קובץ אוטומטית.",
+          "- 'r' לקריאה (שגיאה אם חסר), 'w' לכתיבה (יוצר או דורס).",
+          "- read() / read(3) / readline() / readlines() — הבדלי פלט וסוגי נתונים.",
+          "- strip() לניקוי \\n ורווחים מיותרים."
+        ].join("\n");
+
+        const html = `
+          <div style="font-family:Arial,sans-serif;direction:rtl;text-align:right;">
+            <h2>סיכום משחק: המקרר החכם – משימת הקבצים בפייתון</h2>
+            <p><strong>${state.twoTeams ? `כחול קרח: ${state.scores.blue} נק׳ | אינדיגו: ${state.scores.indigo} נק׳` : `ניקוד: ${state.scores.blue} נק׳`}</strong></p>
+            <ul>
+              <li><b>with open(path, mode) as f:</b> פתיחה בטוחה וסגירה אוטומטית.</li>
+              <li><b>"r" מול "w":</b> קריאה (שגיאה אם חסר) מול כתיבה (יוצר או דורס).</li>
+              <li><b>קריאה:</b> read(), read(3), readline(), readlines().</li>
+              <li><b>ניקוי:</b> strip() להסרת \\n ורווחים.</li>
+            </ul>
+          </div>
+        `;
+
+        try {
+          if (navigator.clipboard && window.ClipboardItem) {
+            const item = new ClipboardItem({
+              "text/html": new Blob([html], { type: "text/html" }),
+              "text/plain": new Blob([plain], { type: "text/plain" })
+            });
+            navigator.clipboard.write([item]).then(() => showToast("הסיכום הועתק ל-Word!")).catch(fallbackCopy);
+          } else {
+            fallbackCopy();
+          }
+        } catch (e) {
+          fallbackCopy();
+        }
+
+        function fallbackCopy() {
+          const ta = document.createElement("textarea");
+          ta.value = plain;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast("הסיכום הועתק ללוח!");
+        }
+      }
+
+      function resetGame() {
+        state.scores = { blue: 0, indigo: 0 };
+        state.streaks = { blue: 0, indigo: 0 };
+        state.completed = [false, false, false, false, false, false];
+        state.round = 0;
+        state.activeTeam = "blue";
+        state.files = {
+          "cities.txt": "Tel Aviv\nHaifa\n",
+          "words.txt": "python\nfile\nloop\nlist\ncode\n",
+          "students.txt": ""
+        };
+        state.consoleLog = ">>> Ready. Run a command to inspect files.\n";
+        state.sandboxChecks = { wroteCity: false, readClean: false, wroteStudent: false };
+        state.r1 = { a0: "", a1: "", a2: "" };
+        state.r2 = { q0: "", q1: "", q2: "" };
+        state.r3 = { b0: "", b1: "", b2: "", b3: "" };
+        state.r4 = { m0: "", m1: "", m2: "", m3: "" };
+        state.r6 = { q0: "", q1: "", q2: "" };
+        renderRound();
+        showToast("המשחק אופס!");
+      }
+
+      // Header bindings
+      document.getElementById("btn-mode-toggle").addEventListener("click", (e) => {
+        state.twoTeams = !state.twoTeams;
+        e.currentTarget.textContent = state.twoTeams ? "👥 2 קבוצות" : "🙋 סולו / כיתה";
+        updateHUD();
+      });
+
+      document.getElementById("btn-projector").addEventListener("click", (e) => {
+        state.projector = !state.projector;
+        document.body.classList.toggle("projector-mode", state.projector);
+        document.getElementById("teacher-drawer").classList.toggle("open", state.projector);
+        e.currentTarget.classList.toggle("active", state.projector);
+      });
+
+      document.getElementById("btn-sound").addEventListener("click", (e) => {
+        state.sound = !state.sound;
+        e.currentTarget.textContent = state.sound ? "🔊 צלילים: פעיל" : "🔇 צלילים: כבוי";
+        e.currentTarget.classList.toggle("active", state.sound);
+      });
+
+      document.getElementById("btn-reset-scores").addEventListener("click", () => {
+        state.scores = { blue: 0, indigo: 0 };
+        state.streaks = { blue: 0, indigo: 0 };
+        updateHUD();
+        showToast("הניקוד אופס");
+      });
+
+      document.querySelectorAll(".round-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          state.round = Number(pill.dataset.round);
+          playTone("click");
+          renderRound();
+        });
+      });
+
+      renderRound();
+    })();
+  </script>
+</body>
+</html>
